@@ -1,0 +1,8 @@
+name: pipeline
+on:
+  push:
+    branches: [main]
+
+jobs:
+  central:
+    uses: Omertuvia/central-pipeline/.github/workflows/ci.yml@main
