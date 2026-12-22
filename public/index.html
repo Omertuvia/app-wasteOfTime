@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>when system does devops 🚀</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #fff;
+      cursor: pointer;
+      user-select: none;
+    }
+    canvas { position: fixed; inset: 0; }
+    .stage {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      pointer-events: none;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 5.5vw, 4.5rem);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    h1 span {
+      display: inline-block;
+      animation: wave 1.6s ease-in-out infinite, hue 4s linear infinite;
+      text-shadow: 0 0 18px currentColor;
+    }
+    @keyframes wave {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-0.35em) rotate(-6deg); }
+      50% { transform: translateY(0) rotate(0deg); }
+    }
+    @keyframes hue {
+      0%   { color: #ff5f6d; }
+      25%  { color: #ffc371; }
+      50%  { color: #47e891; }
+      75%  { color: #3ec7ff; }
+      100% { color: #ff5f6d; }
+    }
+    .core {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .rocket {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 2;
+      font-size: 2.6rem;
+      line-height: 1;
+      pointer-events: none;
+      will-change: transform;
+    }
+    .pipeline {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font: 600 clamp(0.75rem, 2vw, 1rem) ui-monospace, Consolas, monospace;
+    }
+    .stage-box {
+      padding: 0.45em 0.9em;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      color: rgba(255, 255, 255, 0.5);
+      transition: all 0.3s ease;
+    }
+    .stage-box.running {
+      border-color: #ffc371;
+      color: #ffc371;
+      box-shadow: 0 0 14px #ffc37188;
+      animation: blink 0.5s ease-in-out infinite alternate;
+    }
+    .stage-box.done {
+      border-color: #47e891;
+      color: #0b1f14;
+      background: #47e891;
+      box-shadow: 0 0 14px #47e89188;
+    }
+    @keyframes blink { to { opacity: 0.55; } }
+    .arrow { color: rgba(255, 255, 255, 0.35); }
+    .hint { opacity: 0.6; font-size: 1rem; animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.2; } }
+    .info {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      z-index: 2;
+      font: 0.8rem/1.4 ui-monospace, Consolas, monospace;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 0.6rem 0.9rem;
+      backdrop-filter: blur(4px);
+    }
+    .info b { color: #47e891; }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+
+  <div class="stage">
+    <div class="core" id="core">
+      <h1 id="title">when system does devops</h1>
+      <div class="pipeline" id="pipeline"></div>
+      <p class="hint">this page got here through a CI/CD pipeline · click for fireworks</p>
+    </div>
+  </div>
+
+  <div class="rocket" id="rocket">🚀</div>
+
+  <div class="info" id="info">loading build info…</div>
+
+  <script>
+    // --- Split the title into letters so each one can wave on its own ---
+    const title = document.getElementById('title');
+    title.innerHTML = [...title.textContent]
+      .map((ch, i) => `<span style="animation-delay:${i * 0.08}s, ${i * 0.15}s">${ch === ' ' ? '&nbsp;' : ch}</span>`)
+      .join('');
+
+    // --- Pipeline stages that light up one after another, on a loop ---
+    const STAGES = ['commit', 'build', 'test', 'deploy'];
+    const pipelineEl = document.getElementById('pipeline');
+    pipelineEl.innerHTML = STAGES
+      .map(s => `<span class="stage-box" data-stage="${s}">${s}</span>`)
+      .join('<span class="arrow">→</span>');
+    const boxes = [...pipelineEl.querySelectorAll('.stage-box')];
+
+    function runPipeline() {
+      boxes.forEach(b => { b.className = 'stage-box'; b.textContent = b.dataset.stage; });
+      boxes.forEach((b, i) => {
+        setTimeout(() => b.classList.add('running'), i * 1200);
+        setTimeout(() => {
+          b.className = 'stage-box done';
+          b.textContent = '✓ ' + b.dataset.stage;
+          if (i === boxes.length - 1) {
+            // Celebrate a green deploy, then start the next run
+            const r = pipelineEl.getBoundingClientRect();
+            burst(r.left + r.width / 2, r.top);
+            setTimeout(runPipeline, 3000);
+          }
+        }, i * 1200 + 1000);
+      });
+    }
+
+    // --- Starfield + fireworks on a canvas ---
+    const canvas = document.getElementById('sky');
+    const ctx = canvas.getContext('2d');
+    let W, H, stars = [], sparks = [];
+
+    function resize() {
+      W = canvas.width = innerWidth;
+      H = canvas.height = innerHeight;
+      stars = Array.from({ length: 180 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.5 + 0.3,
+        speed: Math.random() * 0.4 + 0.05,
+        twinkle: Math.random() * Math.PI * 2,
+      }));
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    function burst(x, y) {
+      const hue = Math.random() * 360;
+      for (let i = 0; i < 90; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 1;
+        sparks.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          color: `hsl(${hue + Math.random() * 40}, 100%, 65%)`,
+        });
+      }
+    }
+    addEventListener('click', e => burst(e.clientX, e.clientY));
+
+    // Random fireworks every so often so the page is never idle
+    setInterval(() => burst(Math.random() * W, Math.random() * H * 0.6), 2200);
+
+    // --- Rocket orbiting everything on an ellipse, nose pointing where it flies ---
+    const rocket = document.getElementById('rocket');
+    const core = document.getElementById('core');
+    let orbit = 0;
+
+    function moveRocket() {
+      const r = core.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      // Scaling by √2 makes the ellipse clear the box's corners, not just its sides
+      const a = Math.min((r.width / 2) * Math.SQRT2 + 30, W / 2 - 30);   // horizontal radius
+      const b = Math.min((r.height / 2) * Math.SQRT2 + 30, H / 2 - 30);  // vertical radius
+
+      orbit += 0.012;
+      const x = cx + a * Math.cos(orbit);
+      const y = cy + b * Math.sin(orbit);
+
+      // Direction of travel; the 🚀 emoji points up-right (-45°), so add 45° to line it up
+      const heading = Math.atan2(b * Math.cos(orbit), -a * Math.sin(orbit));
+      rocket.style.transform =
+        `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${heading + Math.PI / 4}rad)`;
+
+      // Exhaust trail out of the tail
+      sparks.push({
+        x: x - Math.cos(heading) * 22,
+        y: y - Math.sin(heading) * 22,
+        vx: -Math.cos(heading) * 1.5 + (Math.random() - 0.5),
+        vy: -Math.sin(heading) * 1.5 + (Math.random() - 0.5) - 0.08,
+        life: 0.6,
+        color: `hsl(${20 + Math.random() * 30}, 100%, 60%)`,
+      });
+    }
+
+    function frame() {
+      ctx.fillStyle = 'rgba(9, 10, 15, 0.25)';
+      ctx.fillRect(0, 0, W, H);
+
+      for (const s of stars) {
+        s.y += s.speed;
+        if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+        s.twinkle += 0.05;
+        ctx.globalAlpha = 0.5 + Math.sin(s.twinkle) * 0.5;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const p of sparks) {
+        p.vy += 0.08;          // gravity
+        p.vx *= 0.98; p.vy *= 0.98;
+        p.x += p.vx; p.y += p.vy;
+        p.life -= 0.015;
+        ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      sparks = sparks.filter(p => p.life > 0);
+      ctx.globalAlpha = 1;
+
+      moveRocket();
+      requestAnimationFrame(frame);
+    }
+    frame();
+    runPipeline();
+
+    // --- Show which build is running (handy to see your deploys land) ---
+    fetch('/api/info')
+      .then(r => r.json())
+      .then(d => {
+        document.getElementById('info').innerHTML =
+          `version: <b>${d.version}</b><br>host: ${d.hostname}<br>started: ${new Date(d.startedAt).toLocaleString()}`;
+      })
+      .catch(() => { document.getElementById('info').textContent = 'build info unavailable'; });
+  </script>
+</body>
+</html>
