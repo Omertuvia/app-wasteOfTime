@@ -3,7 +3,6 @@ FROM node:22-alpine
 # Patch Alpine's own packages (busybox, openssl, ...) to their latest fixed versions.
 # Remove npm, npx, corepack and yarn: the app has no dependencies and only runs `node server.js`,
 # so they're unused at runtime and only add vulnerabilities for the image scan to flag.
-# checking pipeline, remove line after
 RUN apk upgrade --no-cache \
  && rm -rf /usr/local/lib/node_modules/npm \
            /usr/local/lib/node_modules/corepack \
